@@ -1,0 +1,1134 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Smart Canteen – Food Waste Management System</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:ital,wght@0,300;0,400;0,500;1,300&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --g0: #0a0f0d;
+    --g1: #0d1f15;
+    --g2: #122b1c;
+    --g3: #1a4028;
+    --g4: #2d6a4f;
+    --g5: #40916c;
+    --g6: #52b788;
+    --g7: #74c69d;
+    --g8: #95d5b2;
+    --g9: #b7e4c7;
+    --ga: #d8f3dc;
+    --accent: #f9c74f;
+    --red: #ef476f;
+    --blue: #4cc9f0;
+    --white: #f0faf4;
+    --card-bg: rgba(255,255,255,0.04);
+    --card-border: rgba(82,183,136,0.18);
+    --radius: 18px;
+    --radius-sm: 10px;
+    --shadow: 0 8px 40px rgba(0,0,0,0.35);
+    --transition: 0.35s cubic-bezier(0.4,0,0.2,1);
+  }
+  *, *::before, *::after { margin:0; padding:0; box-sizing:border-box; }
+  html { scroll-behavior: smooth; font-size: 16px; }
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: var(--g0);
+    color: var(--white);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* ── NOISE OVERLAY ── */
+  body::before {
+    content:'';
+    position:fixed; inset:0;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.75' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.04'/%3E%3C/svg%3E");
+    pointer-events:none; z-index:0; opacity:0.5;
+  }
+
+  /* ── NAV ── */
+  nav {
+    position: fixed; top:0; left:0; right:0; z-index:1000;
+    display: flex; align-items:center; justify-content:space-between;
+    padding: 0 clamp(1rem,4vw,3rem);
+    height: 68px;
+    background: rgba(10,15,13,0.82);
+    backdrop-filter: blur(18px);
+    border-bottom: 1px solid var(--card-border);
+  }
+  .nav-logo {
+    font-family: 'Syne', sans-serif;
+    font-weight: 800;
+    font-size: 1.15rem;
+    color: var(--g7);
+    text-decoration: none;
+    letter-spacing: -0.02em;
+    display:flex; align-items:center; gap:8px;
+  }
+  .nav-logo span { color: var(--accent); }
+  .nav-logo .leaf { font-size:1.4rem; }
+  .nav-links { display:flex; gap:4px; align-items:center; }
+  .nav-links a {
+    color: rgba(240,250,244,0.65);
+    text-decoration:none;
+    font-size: 0.85rem;
+    font-weight: 500;
+    padding: 7px 14px;
+    border-radius: 50px;
+    transition: var(--transition);
+    letter-spacing: 0.01em;
+  }
+  .nav-links a:hover { color: var(--white); background: rgba(82,183,136,0.15); }
+  .hamburger { display:none; flex-direction:column; gap:5px; cursor:pointer; padding:6px; }
+  .hamburger span { width:24px; height:2px; background:var(--g7); border-radius:2px; transition:var(--transition); display:block; }
+
+  /* ── SECTIONS ── */
+  section { position:relative; z-index:1; }
+  .section-inner { max-width: 1140px; margin:0 auto; padding: clamp(3rem,8vw,5rem) clamp(1rem,4vw,2.5rem); }
+
+  /* ── HOME ── */
+  #home {
+    min-height: 100vh;
+    display:flex; align-items:center;
+    background:
+      radial-gradient(ellipse 80% 60% at 70% 40%, rgba(29,95,60,0.35) 0%, transparent 65%),
+      radial-gradient(ellipse 50% 40% at 10% 80%, rgba(13,31,21,0.8) 0%, transparent 60%),
+      var(--g0);
+  }
+  .home-grid { display:grid; grid-template-columns:1fr 1fr; gap:3rem; align-items:center; }
+  .home-badge {
+    display:inline-flex; align-items:center; gap:8px;
+    background: rgba(82,183,136,0.12);
+    border: 1px solid rgba(82,183,136,0.3);
+    color: var(--g7);
+    font-size: 0.78rem;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    padding: 6px 16px;
+    border-radius: 50px;
+    margin-bottom: 1.5rem;
+  }
+  .home-badge .dot { width:7px; height:7px; background:var(--g6); border-radius:50%; animation: pulse 2s infinite; }
+  @keyframes pulse { 0%,100%{opacity:1;transform:scale(1)} 50%{opacity:0.4;transform:scale(1.4)} }
+  .home-title {
+    font-family: 'Syne', sans-serif;
+    font-size: clamp(2.4rem, 5vw, 4rem);
+    font-weight: 800;
+    line-height: 1.08;
+    letter-spacing: -0.03em;
+    margin-bottom: 1.4rem;
+  }
+  .home-title .highlight { color: var(--g7); }
+  .home-title .accent { color: var(--accent); }
+  .home-desc {
+    font-size: 1.05rem;
+    color: rgba(240,250,244,0.65);
+    line-height: 1.75;
+    margin-bottom: 1.2rem;
+    font-weight: 300;
+  }
+  .problem-box {
+    background: rgba(239,71,111,0.08);
+    border: 1px solid rgba(239,71,111,0.2);
+    border-radius: var(--radius-sm);
+    padding: 1rem 1.2rem;
+    margin-bottom: 1.6rem;
+    font-size: 0.88rem;
+    color: rgba(240,250,244,0.75);
+    line-height: 1.6;
+  }
+  .problem-box strong { color: var(--red); font-weight: 600; }
+  .solution-box {
+    background: rgba(82,183,136,0.08);
+    border: 1px solid rgba(82,183,136,0.2);
+    border-radius: var(--radius-sm);
+    padding: 1rem 1.2rem;
+    margin-bottom: 2rem;
+    font-size: 0.88rem;
+    color: rgba(240,250,244,0.75);
+    line-height: 1.6;
+  }
+  .solution-box strong { color: var(--g7); font-weight: 600; }
+  .login-buttons { display:flex; flex-wrap:wrap; gap:12px; }
+  .btn {
+    padding: 13px 26px;
+    border-radius: 50px;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 0.9rem;
+    font-weight: 600;
+    cursor: pointer;
+    border: none;
+    text-decoration: none;
+    display: inline-flex; align-items:center; gap:8px;
+    transition: var(--transition);
+    letter-spacing: 0.01em;
+  }
+  .btn-primary { background: var(--g5); color: var(--white); }
+  .btn-primary:hover { background: var(--g6); transform:translateY(-2px); box-shadow:0 8px 24px rgba(64,145,108,0.4); }
+  .btn-secondary { background: rgba(82,183,136,0.1); color: var(--g7); border: 1px solid rgba(82,183,136,0.3); }
+  .btn-secondary:hover { background: rgba(82,183,136,0.2); transform:translateY(-2px); }
+  .btn-accent { background: var(--accent); color: var(--g0); }
+  .btn-accent:hover { background: #fad464; transform:translateY(-2px); box-shadow:0 8px 24px rgba(249,199,79,0.35); }
+  .btn-red { background: rgba(239,71,111,0.12); color: var(--red); border:1px solid rgba(239,71,111,0.25); }
+  .btn-red:hover { background: rgba(239,71,111,0.22); transform:translateY(-2px); }
+  .btn-blue { background: rgba(76,201,240,0.12); color: var(--blue); border:1px solid rgba(76,201,240,0.25); }
+  .btn-blue:hover { background: rgba(76,201,240,0.22); transform:translateY(-2px); }
+  .btn-sm { padding: 9px 20px; font-size: 0.82rem; }
+  .btn-full { width:100%; justify-content:center; }
+
+  /* home visual */
+  .home-visual { display:flex; flex-direction:column; gap:16px; }
+  .stat-cards { display:grid; grid-template-columns:1fr 1fr; gap:14px; }
+  .stat-card {
+    background: var(--card-bg);
+    border: 1px solid var(--card-border);
+    border-radius: var(--radius);
+    padding: 1.4rem 1.2rem;
+    text-align:center;
+    transition: var(--transition);
+    backdrop-filter: blur(10px);
+  }
+  .stat-card:hover { transform:translateY(-4px); border-color: rgba(82,183,136,0.4); }
+  .stat-card .num {
+    font-family:'Syne',sans-serif;
+    font-size:2.2rem;
+    font-weight:800;
+    color: var(--g7);
+    line-height:1;
+    margin-bottom:4px;
+  }
+  .stat-card .num.red { color: var(--red); }
+  .stat-card .num.acc { color: var(--accent); }
+  .stat-card .lbl { font-size:0.78rem; color:rgba(240,250,244,0.5); text-transform:uppercase; letter-spacing:0.06em; font-weight:500; }
+  .impact-card {
+    background: linear-gradient(135deg, rgba(40,130,75,0.2), rgba(13,31,21,0.6));
+    border:1px solid rgba(82,183,136,0.25);
+    border-radius: var(--radius);
+    padding:1.2rem 1.4rem;
+    display:flex; align-items:center; gap:14px;
+  }
+  .impact-icon { font-size:2rem; }
+  .impact-text { font-size:0.88rem; color:rgba(240,250,244,0.7); line-height:1.5; }
+  .impact-text strong { color: var(--white); font-weight:600; }
+
+  /* ── SECTION HEADER ── */
+  .section-header { margin-bottom: 2.5rem; }
+  .section-tag {
+    display:inline-block;
+    font-size:0.72rem;
+    font-weight:700;
+    letter-spacing:0.1em;
+    text-transform:uppercase;
+    color: var(--g6);
+    margin-bottom:0.7rem;
+  }
+  .section-title {
+    font-family:'Syne',sans-serif;
+    font-size:clamp(1.8rem,3.5vw,2.6rem);
+    font-weight:800;
+    letter-spacing:-0.025em;
+    line-height:1.1;
+    color:var(--white);
+  }
+  .section-subtitle {
+    margin-top:0.6rem;
+    font-size:0.95rem;
+    color:rgba(240,250,244,0.5);
+    font-weight:300;
+  }
+  .divider {
+    width:48px; height:3px;
+    background: linear-gradient(90deg, var(--g6), transparent);
+    border-radius:2px;
+    margin-top:1rem;
+  }
+
+  /* ── CARDS ── */
+  .card {
+    background: var(--card-bg);
+    border: 1px solid var(--card-border);
+    border-radius: var(--radius);
+    padding: 1.6rem;
+    backdrop-filter: blur(12px);
+    transition: var(--transition);
+  }
+  .card:hover { border-color: rgba(82,183,136,0.35); box-shadow: 0 12px 40px rgba(0,0,0,0.3); }
+  .card-title {
+    font-family:'Syne',sans-serif;
+    font-size:1rem;
+    font-weight:700;
+    margin-bottom:0.5rem;
+    color:var(--white);
+  }
+  .card-value {
+    font-family:'Syne',sans-serif;
+    font-size:2rem;
+    font-weight:800;
+    color:var(--g7);
+  }
+  .card-value.red { color:var(--red); }
+  .card-value.acc { color:var(--accent); }
+  .card-value.blue { color:var(--blue); }
+  .card-meta { font-size:0.78rem; color:rgba(240,250,244,0.45); margin-top:2px; }
+
+  /* ── FORM ── */
+  .form-group { margin-bottom:1.2rem; }
+  label { display:block; font-size:0.82rem; font-weight:600; color:rgba(240,250,244,0.6); margin-bottom:6px; letter-spacing:0.03em; }
+  input[type=text], input[type=number], select {
+    width:100%;
+    background: rgba(255,255,255,0.05);
+    border:1px solid rgba(82,183,136,0.2);
+    border-radius: var(--radius-sm);
+    color: var(--white);
+    font-family:'DM Sans',sans-serif;
+    font-size:0.92rem;
+    padding:12px 14px;
+    transition: var(--transition);
+    outline:none;
+  }
+  input[type=text]:focus, input[type=number]:focus, select:focus {
+    border-color: var(--g6);
+    background: rgba(255,255,255,0.07);
+    box-shadow: 0 0 0 3px rgba(82,183,136,0.12);
+  }
+  input::placeholder { color:rgba(240,250,244,0.28); }
+
+  /* ── RESULT BOX ── */
+  .result-box {
+    background: linear-gradient(135deg, rgba(40,130,75,0.15), rgba(13,31,21,0.4));
+    border: 1px solid rgba(82,183,136,0.3);
+    border-radius: var(--radius-sm);
+    padding:1.2rem 1.4rem;
+    margin-top:1.2rem;
+    display:none;
+    animation: fadeIn 0.4s ease;
+  }
+  .result-box.show { display:block; }
+  .result-label { font-size:0.78rem; color:var(--g7); font-weight:600; letter-spacing:0.06em; text-transform:uppercase; margin-bottom:4px; }
+  .result-value {
+    font-family:'Syne',sans-serif;
+    font-size:1.8rem;
+    font-weight:800;
+    color:var(--white);
+  }
+  @keyframes fadeIn { from{opacity:0;transform:translateY(8px)} to{opacity:1;transform:translateY(0)} }
+
+  /* ── FOOD ITEMS ── */
+  .food-item {
+    display:flex; align-items:center; justify-content:space-between;
+    padding: 1rem 1.2rem;
+    background: rgba(255,255,255,0.04);
+    border:1px solid var(--card-border);
+    border-radius: var(--radius-sm);
+    margin-bottom:10px;
+    transition:var(--transition);
+  }
+  .food-item:hover { background:rgba(82,183,136,0.07); border-color:rgba(82,183,136,0.3); }
+  .food-item-left { display:flex; align-items:center; gap:12px; }
+  .food-emoji { font-size:1.5rem; }
+  .food-name { font-weight:600; font-size:0.95rem; }
+  .food-qty { font-size:0.8rem; color:rgba(240,250,244,0.5); margin-top:1px; }
+  .food-badge {
+    background: rgba(82,183,136,0.14);
+    color: var(--g7);
+    font-size:0.75rem;
+    font-weight:700;
+    padding:4px 10px;
+    border-radius:50px;
+    letter-spacing:0.04em;
+  }
+  .food-badge.hot { background:rgba(249,199,79,0.14); color:var(--accent); }
+
+  /* ── PROGRESS BAR ── */
+  .progress-item { margin-bottom:1.6rem; }
+  .progress-header { display:flex; justify-content:space-between; align-items:baseline; margin-bottom:8px; }
+  .progress-name { font-size:0.88rem; font-weight:600; }
+  .progress-pct { font-family:'Syne',sans-serif; font-size:0.95rem; font-weight:700; }
+  .progress-track {
+    height:10px;
+    background:rgba(255,255,255,0.06);
+    border-radius:50px;
+    overflow:hidden;
+  }
+  .progress-fill {
+    height:100%;
+    border-radius:50px;
+    transition: width 1.2s cubic-bezier(0.4,0,0.2,1);
+    background: linear-gradient(90deg, var(--g5), var(--g7));
+  }
+  .progress-fill.red { background: linear-gradient(90deg, #c9184a, var(--red)); }
+  .progress-fill.acc { background: linear-gradient(90deg, #f3a823, var(--accent)); }
+  .progress-fill.blue { background: linear-gradient(90deg, #0096c7, var(--blue)); }
+
+  /* ── DASHBOARD GRID ── */
+  .dash-grid { display:grid; grid-template-columns:1fr 1fr; gap:14px; margin-bottom:2rem; }
+  .dash-grid-3 { grid-template-columns:1fr 1fr 1fr; }
+  .form-grid { display:grid; grid-template-columns:1fr 1fr; gap:1rem; }
+  .main-grid { display:grid; grid-template-columns:1fr 1.4fr; gap:2rem; align-items:start; }
+  .ngo-grid { display:grid; grid-template-columns:1.2fr 1fr; gap:2rem; align-items:start; }
+
+  /* ── ALERT TOAST ── */
+  #toast {
+    position:fixed; bottom:2rem; right:2rem; z-index:9999;
+    background: var(--g4);
+    color:var(--white);
+    padding:14px 24px;
+    border-radius:50px;
+    font-size:0.88rem;
+    font-weight:600;
+    box-shadow: 0 8px 30px rgba(0,0,0,0.4);
+    transform: translateY(80px);
+    opacity:0;
+    transition: all 0.4s cubic-bezier(0.4,0,0.2,1);
+    display:flex; align-items:center; gap:10px;
+    border:1px solid rgba(82,183,136,0.4);
+  }
+  #toast.show { transform:translateY(0); opacity:1; }
+  #toast.error { background: #7b1d2e; border-color:rgba(239,71,111,0.4); }
+
+  /* ── SECTION BG ALTERNATES ── */
+  #admin-dashboard { background: radial-gradient(ellipse 60% 50% at 20% 50%, rgba(18,43,28,0.6) 0%, transparent 70%), var(--g0); }
+  #student-dashboard { background: radial-gradient(ellipse 60% 50% at 80% 30%, rgba(26,64,40,0.4) 0%, transparent 70%), var(--g0); }
+  #ngo-dashboard { background: radial-gradient(ellipse 60% 50% at 30% 60%, rgba(76,201,240,0.05) 0%, transparent 60%), var(--g0); }
+  #analytics { background: radial-gradient(ellipse 70% 60% at 60% 40%, rgba(13,31,21,0.9) 0%, transparent 70%), var(--g0); }
+
+  /* ── LOG TABLE ── */
+  .log-table { width:100%; border-collapse:collapse; font-size:0.85rem; }
+  .log-table th {
+    text-align:left; padding:10px 12px;
+    font-size:0.72rem; font-weight:700; letter-spacing:0.07em; text-transform:uppercase;
+    color:rgba(240,250,244,0.4);
+    border-bottom:1px solid rgba(255,255,255,0.06);
+  }
+  .log-table td { padding:10px 12px; color:rgba(240,250,244,0.75); border-bottom:1px solid rgba(255,255,255,0.04); }
+  .log-table tr:last-child td { border-bottom:none; }
+  .log-table tr:hover td { background:rgba(255,255,255,0.02); }
+  .tag {
+    display:inline-block;
+    padding:3px 9px; border-radius:50px; font-size:0.72rem; font-weight:700;
+  }
+  .tag-green { background:rgba(82,183,136,0.15); color:var(--g7); }
+  .tag-red { background:rgba(239,71,111,0.15); color:var(--red); }
+  .tag-acc { background:rgba(249,199,79,0.15); color:var(--accent); }
+  .tag-blue { background:rgba(76,201,240,0.15); color:var(--blue); }
+
+  /* ── NGO PICKUP CARDS ── */
+  .pickup-card {
+    background: var(--card-bg);
+    border:1px solid var(--card-border);
+    border-radius:var(--radius);
+    padding:1.4rem;
+    margin-bottom:14px;
+    display:flex; align-items:center; justify-content:space-between;
+    transition:var(--transition);
+  }
+  .pickup-card:hover { border-color:rgba(76,201,240,0.3); }
+  .pickup-info { flex:1; }
+  .pickup-title { font-weight:700; font-size:0.95rem; margin-bottom:4px; }
+  .pickup-detail { font-size:0.8rem; color:rgba(240,250,244,0.5); }
+  .pickup-qty { font-family:'Syne',sans-serif; font-size:1.4rem; font-weight:800; color:var(--blue); text-align:right; }
+  .pickup-unit { font-size:0.72rem; color:rgba(240,250,244,0.4); text-align:right; }
+
+  /* ── FOOTER ── */
+  footer {
+    position:relative; z-index:1;
+    background: var(--g1);
+    border-top:1px solid rgba(82,183,136,0.12);
+    padding:3rem clamp(1rem,4vw,2.5rem) 2rem;
+    text-align:center;
+  }
+  .footer-logo {
+    font-family:'Syne',sans-serif; font-weight:800; font-size:1.3rem;
+    color:var(--g7); margin-bottom:0.5rem;
+    display:flex; align-items:center; justify-content:center; gap:8px;
+  }
+  .footer-desc { font-size:0.85rem; color:rgba(240,250,244,0.4); max-width:500px; margin:0 auto 1.5rem; line-height:1.7; }
+  .footer-team { font-size:0.78rem; color:rgba(240,250,244,0.3); margin-bottom:0.4rem; }
+  .footer-copy { font-size:0.75rem; color:rgba(240,250,244,0.2); }
+  .footer-tags { display:flex; justify-content:center; flex-wrap:wrap; gap:8px; margin-bottom:1.8rem; }
+  .footer-tag {
+    background:rgba(82,183,136,0.07); border:1px solid rgba(82,183,136,0.15);
+    color:rgba(240,250,244,0.45); font-size:0.75rem; padding:4px 12px; border-radius:50px;
+  }
+
+  /* ── SCROLLBAR ── */
+  ::-webkit-scrollbar { width:6px; }
+  ::-webkit-scrollbar-track { background:var(--g1); }
+  ::-webkit-scrollbar-thumb { background:var(--g4); border-radius:3px; }
+
+  /* ── MOBILE ── */
+  @media(max-width:768px) {
+    nav { padding:0 1rem; }
+    .nav-links { display:none; flex-direction:column; position:fixed; top:68px; left:0; right:0;
+      background:rgba(10,15,13,0.97); backdrop-filter:blur(20px);
+      padding:1rem; gap:4px; border-bottom:1px solid var(--card-border); }
+    .nav-links.open { display:flex; }
+    .nav-links a { padding:12px 16px; border-radius:var(--radius-sm); font-size:0.95rem; }
+    .hamburger { display:flex; }
+    .home-grid, .main-grid, .ngo-grid { grid-template-columns:1fr; }
+    .dash-grid, .form-grid { grid-template-columns:1fr; }
+    .dash-grid-3 { grid-template-columns:1fr 1fr; }
+    .stat-cards { grid-template-columns:1fr 1fr; }
+    .home-visual { display:none; }
+    .login-buttons { flex-direction:column; }
+    .login-buttons .btn { text-align:center; justify-content:center; }
+    .pickup-card { flex-direction:column; align-items:flex-start; gap:12px; }
+  }
+</style>
+</head>
+<body>
+
+<!-- TOAST -->
+<div id="toast">✓ Action successful</div>
+
+<!-- NAV -->
+<nav>
+  <a class="nav-logo" href="#home"><span class="leaf">🌿</span> Smart<span>Canteen</span></a>
+  <div class="nav-links" id="navLinks">
+    <a href="#home">Home</a>
+    <a href="#admin-dashboard">Admin</a>
+    <a href="#student-dashboard">Students</a>
+    <a href="#ngo-dashboard">NGO</a>
+    <a href="#analytics">Analytics</a>
+  </div>
+  <div class="hamburger" id="hamburger" onclick="toggleMenu()">
+    <span></span><span></span><span></span>
+  </div>
+</nav>
+
+<!-- HOME -->
+<section id="home">
+  <div class="section-inner">
+    <div class="home-grid">
+      <div class="home-left">
+        <div class="home-badge"><span class="dot"></span> Hackathon 2025 Project</div>
+        <h1 class="home-title">
+          Smart College<br>
+          <span class="highlight">Canteen</span> Food<br>
+          <span class="accent">Waste</span> Management
+        </h1>
+        <p class="home-desc">
+          An AI-powered platform that predicts daily food demand, minimises canteen waste,
+          and connects surplus meals with students and NGOs who need them.
+        </p>
+        <div class="problem-box">
+          <strong>⚠ Problem:</strong> Indian college canteens waste an estimated <strong>30–40%</strong> of prepared food daily.
+          Over-preparation is the norm — no data-driven demand forecasting exists, surplus food reaches landfills,
+          and food-insecure students go hungry simultaneously.
+        </div>
+        <div class="solution-box">
+          <strong>✅ Solution:</strong> Real-time meal logging + ML-style prediction alerts staff on optimal preparation quantities.
+          Surplus is instantly listed for student reservation and NGO pickup — turning waste into nutrition.
+        </div>
+        <div class="login-buttons">
+          <a href="#admin-dashboard" class="btn btn-primary">🔑 Admin Login</a>
+          <a href="#student-dashboard" class="btn btn-secondary">🎓 Student Login</a>
+          <a href="#ngo-dashboard" class="btn btn-blue">🤝 NGO Login</a>
+        </div>
+      </div>
+      <div class="home-visual">
+        <div class="stat-cards">
+          <div class="stat-card"><div class="num">40%</div><div class="lbl">Food Wasted Avg</div></div>
+          <div class="stat-card"><div class="num red">1.3B</div><div class="lbl">Tonnes Wasted / Yr</div></div>
+          <div class="stat-card"><div class="num">800</div><div class="lbl">Meals Saved Today</div></div>
+          <div class="stat-card"><div class="num acc">12</div><div class="lbl">NGOs Connected</div></div>
+        </div>
+        <div class="impact-card">
+          <div class="impact-icon">🌱</div>
+          <div class="impact-text">
+            <strong>SDG 2 & 12 Aligned</strong><br>
+            Zero Hunger · Responsible Consumption — this system directly contributes to UN Sustainable Development Goals.
+          </div>
+        </div>
+        <div class="impact-card">
+          <div class="impact-icon">📊</div>
+          <div class="impact-text">
+            <strong>Demand Prediction Engine</strong><br>
+            Uses rolling averages of prepared vs sold meals to forecast tomorrow's optimal quantity with daily refinement.
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ADMIN DASHBOARD -->
+<section id="admin-dashboard">
+  <div class="section-inner">
+    <div class="section-header">
+      <div class="section-tag">🔐 Admin Panel</div>
+      <h2 class="section-title">Admin Dashboard</h2>
+      <p class="section-subtitle">Log daily meals, calculate predictions, and publish leftover food for redistribution.</p>
+      <div class="divider"></div>
+    </div>
+
+    <!-- stat cards -->
+    <div class="dash-grid dash-grid-3" style="grid-template-columns:repeat(4,1fr)">
+      <div class="card"><div class="card-title">Total Prepared</div><div class="card-value" id="statPrepared">520</div><div class="card-meta">meals today</div></div>
+      <div class="card"><div class="card-title">Total Sold</div><div class="card-value" id="statSold">430</div><div class="card-meta">meals today</div></div>
+      <div class="card"><div class="card-title">Total Leftover</div><div class="card-value red" id="statLeftover">90</div><div class="card-meta">meals today</div></div>
+      <div class="card"><div class="card-title">Total Donated</div><div class="card-value acc" id="statDonated">65</div><div class="card-meta">meals donated</div></div>
+    </div>
+
+    <div class="main-grid">
+      <!-- Form -->
+      <div>
+        <div class="card">
+          <div class="card-title" style="font-size:1.1rem;margin-bottom:1.4rem;">➕ Log Daily Meal Data</div>
+          <div class="form-group">
+            <label>Menu Item Name</label>
+            <input type="text" id="menuName" placeholder="e.g. Veg Rice, Chapati Meal…">
+          </div>
+          <div class="form-grid">
+            <div class="form-group">
+              <label>Meals Prepared</label>
+              <input type="number" id="mealsPrepared" placeholder="e.g. 150" min="0">
+            </div>
+            <div class="form-group">
+              <label>Meals Sold</label>
+              <input type="number" id="mealsSold" placeholder="e.g. 120" min="0">
+            </div>
+          </div>
+          <div class="form-group">
+            <label>Leftover Meals</label>
+            <input type="number" id="mealsLeftover" placeholder="Auto or manual" min="0">
+          </div>
+          <div style="display:flex;gap:10px;flex-wrap:wrap;">
+            <button class="btn btn-primary" onclick="calculatePrediction()">📈 Calculate Prediction</button>
+            <button class="btn btn-accent" onclick="publishLeftover()">📢 Publish Leftover Food</button>
+          </div>
+          <div class="result-box" id="predictionBox">
+            <div class="result-label">Predicted Meals for Tomorrow</div>
+            <div class="result-value" id="predictionVal">—</div>
+            <div style="font-size:0.8rem;color:rgba(240,250,244,0.45);margin-top:6px;">Based on rolling average of prepared vs sold quantities.</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Log table -->
+      <div>
+        <div class="card">
+          <div class="card-title" style="font-size:1.05rem;margin-bottom:1.2rem;">📋 Today's Meal Log</div>
+          <table class="log-table">
+            <thead>
+              <tr><th>Item</th><th>Prep</th><th>Sold</th><th>Left</th><th>Status</th></tr>
+            </thead>
+            <tbody id="mealLogBody">
+              <tr><td>Veg Biryani</td><td>120</td><td>105</td><td>15</td><td><span class="tag tag-green">Low Waste</span></td></tr>
+              <tr><td>Chapati Meal</td><td>180</td><td>130</td><td>50</td><td><span class="tag tag-red">High Waste</span></td></tr>
+              <tr><td>Sambar Rice</td><td>100</td><td>90</td><td>10</td><td><span class="tag tag-green">Low Waste</span></td></tr>
+              <tr><td>Poori Masala</td><td>80</td><td>65</td><td>15</td><td><span class="tag tag-acc">Medium</span></td></tr>
+              <tr><td>Noodles</td><td>40</td><td>40</td><td>0</td><td><span class="tag tag-blue">Sold Out</span></td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- STUDENT DASHBOARD -->
+<section id="student-dashboard">
+  <div class="section-inner">
+    <div class="section-header">
+      <div class="section-tag">🎓 Student Portal</div>
+      <h2 class="section-title">Student Dashboard</h2>
+      <p class="section-subtitle">Browse and reserve leftover food before it goes to waste. First come, first served.</p>
+      <div class="divider"></div>
+    </div>
+
+    <div class="main-grid">
+      <!-- Food items -->
+      <div>
+        <div class="card">
+          <div class="card-title" style="font-size:1.05rem;margin-bottom:0.3rem;">🍱 Available Leftover Food</div>
+          <p style="font-size:0.8rem;color:rgba(240,250,244,0.4);margin-bottom:1.2rem;">Updated in real-time · Reserve before 3 PM</p>
+          <div id="studentFoodList">
+            <!-- populated by JS -->
+          </div>
+        </div>
+      </div>
+
+      <!-- Info + actions -->
+      <div style="display:flex;flex-direction:column;gap:14px;">
+        <div class="card">
+          <div class="card-title">📌 How to Reserve</div>
+          <ol style="margin-left:1.2rem;margin-top:0.7rem;font-size:0.88rem;color:rgba(240,250,244,0.65);line-height:2;">
+            <li>Browse available items above</li>
+            <li>Click <strong style="color:var(--g7)">Reserve</strong> on your preferred meal</li>
+            <li>Collect from Counter 3 by <strong style="color:var(--accent)">4:00 PM</strong></li>
+            <li>Show your student ID at pickup</li>
+          </ol>
+        </div>
+        <div class="card">
+          <div class="card-title">📊 My Stats</div>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:0.8rem;">
+            <div style="text-align:center;padding:0.8rem;background:rgba(82,183,136,0.07);border-radius:var(--radius-sm);">
+              <div style="font-family:'Syne',sans-serif;font-size:1.6rem;font-weight:800;color:var(--g7)" id="mealsReservedCount">3</div>
+              <div style="font-size:0.72rem;color:rgba(240,250,244,0.4);text-transform:uppercase;letter-spacing:0.05em;">Meals Reserved</div>
+            </div>
+            <div style="text-align:center;padding:0.8rem;background:rgba(249,199,79,0.07);border-radius:var(--radius-sm);">
+              <div style="font-family:'Syne',sans-serif;font-size:1.6rem;font-weight:800;color:var(--accent)">₹180</div>
+              <div style="font-size:0.72rem;color:rgba(240,250,244,0.4);text-transform:uppercase;letter-spacing:0.05em;">Money Saved</div>
+            </div>
+          </div>
+        </div>
+        <div class="card" style="background:linear-gradient(135deg,rgba(40,130,75,0.15),rgba(13,31,21,0.5))">
+          <div style="font-size:1.2rem;margin-bottom:6px;">🌍</div>
+          <div class="card-title">Your Environmental Impact</div>
+          <p style="font-size:0.85rem;color:rgba(240,250,244,0.55);margin-top:6px;line-height:1.6;">
+            By reserving 3 meals, you've prevented <strong style="color:var(--g7)">0.9 kg CO₂</strong> equivalent from being emitted and saved <strong style="color:var(--g7)">1.5 kg</strong> of food from landfill.
+          </p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- NGO DASHBOARD -->
+<section id="ngo-dashboard">
+  <div class="section-inner">
+    <div class="section-header">
+      <div class="section-tag">🤝 NGO Portal</div>
+      <h2 class="section-title">NGO Dashboard</h2>
+      <p class="section-subtitle">Request bulk surplus food pickups to feed communities in need.</p>
+      <div class="divider"></div>
+    </div>
+
+    <div class="ngo-grid">
+      <!-- Surplus list -->
+      <div>
+        <div class="card">
+          <div class="card-title" style="font-size:1.05rem;margin-bottom:0.3rem;">📦 Available Surplus Food</div>
+          <p style="font-size:0.8rem;color:rgba(240,250,244,0.4);margin-bottom:1.4rem;">Bulk quantities · Pickup by 5 PM daily</p>
+          <div id="ngoSurplusList"></div>
+        </div>
+      </div>
+
+      <!-- NGO info + request form -->
+      <div style="display:flex;flex-direction:column;gap:14px;">
+        <div class="card">
+          <div class="card-title" style="font-size:1.05rem;margin-bottom:1.2rem;">🚐 Schedule Pickup</div>
+          <div class="form-group">
+            <label>NGO Name</label>
+            <input type="text" id="ngoName" placeholder="e.g. Feeding India Trust">
+          </div>
+          <div class="form-group">
+            <label>Pickup Time</label>
+            <select id="ngoTime">
+              <option>2:00 PM – 3:00 PM</option>
+              <option>3:00 PM – 4:00 PM</option>
+              <option>4:00 PM – 5:00 PM</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>No. of Containers</label>
+            <input type="number" id="ngoContainers" placeholder="e.g. 5" min="1">
+          </div>
+          <button class="btn btn-blue btn-full" onclick="requestPickup()">🚐 Request Pickup</button>
+        </div>
+
+        <!-- Stats -->
+        <div class="dash-grid" style="grid-template-columns:1fr 1fr;">
+          <div class="card">
+            <div class="card-title">Pickups Done</div>
+            <div class="card-value blue">28</div>
+            <div class="card-meta">this month</div>
+          </div>
+          <div class="card">
+            <div class="card-title">Meals Served</div>
+            <div class="card-value acc">1,840</div>
+            <div class="card-meta">people fed</div>
+          </div>
+        </div>
+
+        <div class="card" style="background:linear-gradient(135deg,rgba(76,201,240,0.08),rgba(13,31,21,0.5))">
+          <div style="font-size:1rem;margin-bottom:6px;">🏆</div>
+          <div class="card-title">Partner NGOs</div>
+          <div style="margin-top:10px;display:flex;flex-direction:column;gap:7px;">
+            <div style="display:flex;justify-content:space-between;font-size:0.82rem;">
+              <span style="color:rgba(240,250,244,0.7)">Feeding India Trust</span>
+              <span class="tag tag-green">Active</span>
+            </div>
+            <div style="display:flex;justify-content:space-between;font-size:0.82rem;">
+              <span style="color:rgba(240,250,244,0.7)">Robin Hood Army</span>
+              <span class="tag tag-green">Active</span>
+            </div>
+            <div style="display:flex;justify-content:space-between;font-size:0.82rem;">
+              <span style="color:rgba(240,250,244,0.7)">No Food Waste</span>
+              <span class="tag tag-acc">Pending</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ANALYTICS -->
+<section id="analytics">
+  <div class="section-inner">
+    <div class="section-header">
+      <div class="section-tag">📊 Insights</div>
+      <h2 class="section-title">Analytics & Reports</h2>
+      <p class="section-subtitle">Track waste reduction progress, donation efficiency, and prediction accuracy.</p>
+      <div class="divider"></div>
+    </div>
+
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:2rem;">
+      <!-- Left: progress bars -->
+      <div style="display:flex;flex-direction:column;gap:14px;">
+        <div class="card">
+          <div class="card-title" style="margin-bottom:1.4rem;">🍽 Today's Food Metrics</div>
+          <div class="progress-item">
+            <div class="progress-header">
+              <span class="progress-name">Meals Prepared</span>
+              <span class="progress-pct" style="color:var(--g7)">520</span>
+            </div>
+            <div class="progress-track"><div class="progress-fill" id="pb1" style="width:0%"></div></div>
+          </div>
+          <div class="progress-item">
+            <div class="progress-header">
+              <span class="progress-name">Meals Consumed</span>
+              <span class="progress-pct" style="color:var(--g7)">430</span>
+            </div>
+            <div class="progress-track"><div class="progress-fill" id="pb2" style="width:0%"></div></div>
+          </div>
+          <div class="progress-item">
+            <div class="progress-header">
+              <span class="progress-name">Food Wasted Reduced</span>
+              <span class="progress-pct" style="color:var(--red)">17%</span>
+            </div>
+            <div class="progress-track"><div class="progress-fill red" id="pb3" style="width:0%"></div></div>
+          </div>
+          <div class="progress-item">
+            <div class="progress-header">
+              <span class="progress-name">Meals Donated to NGOs</span>
+              <span class="progress-pct" style="color:var(--accent)">65</span>
+            </div>
+            <div class="progress-track"><div class="progress-fill acc" id="pb4" style="width:0%"></div></div>
+          </div>
+          <div class="progress-item">
+            <div class="progress-header">
+              <span class="progress-name">Prediction Accuracy</span>
+              <span class="progress-pct" style="color:var(--blue)">87%</span>
+            </div>
+            <div class="progress-track"><div class="progress-fill blue" id="pb5" style="width:0%"></div></div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-title" style="margin-bottom:1.2rem;">📆 Weekly Summary</div>
+          <table class="log-table">
+            <thead>
+              <tr><th>Day</th><th>Prepared</th><th>Wasted</th><th>Donated</th></tr>
+            </thead>
+            <tbody>
+              <tr><td>Monday</td><td>480</td><td><span style="color:var(--red)">72</span></td><td><span style="color:var(--accent)">45</span></td></tr>
+              <tr><td>Tuesday</td><td>510</td><td><span style="color:var(--red)">65</span></td><td><span style="color:var(--accent)">52</span></td></tr>
+              <tr><td>Wednesday</td><td>495</td><td><span style="color:var(--red)">58</span></td><td><span style="color:var(--accent)">48</span></td></tr>
+              <tr><td>Thursday</td><td>520</td><td><span style="color:var(--red)">90</span></td><td><span style="color:var(--accent)">65</span></td></tr>
+              <tr><td>Friday</td><td>—</td><td>—</td><td>—</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Right: canvas chart + cards -->
+      <div style="display:flex;flex-direction:column;gap:14px;">
+        <div class="card">
+          <div class="card-title" style="margin-bottom:1.2rem;">📉 Waste Trend (7 Days)</div>
+          <canvas id="wasteChart" height="180" style="width:100%"></canvas>
+        </div>
+
+        <div class="dash-grid">
+          <div class="card">
+            <div class="card-title">CO₂ Saved</div>
+            <div class="card-value" style="color:var(--g7)">24 kg</div>
+            <div class="card-meta">this week</div>
+          </div>
+          <div class="card">
+            <div class="card-title">Water Saved</div>
+            <div class="card-value blue">3,200 L</div>
+            <div class="card-meta">this week</div>
+          </div>
+          <div class="card">
+            <div class="card-title">Waste Reduction</div>
+            <div class="card-value acc">↓ 23%</div>
+            <div class="card-meta">vs last week</div>
+          </div>
+          <div class="card">
+            <div class="card-title">NGO Pickups</div>
+            <div class="card-value">4</div>
+            <div class="card-meta">this week</div>
+          </div>
+        </div>
+
+        <div class="card" style="background:linear-gradient(135deg,rgba(40,130,75,0.2),rgba(13,31,21,0.6))">
+          <div style="display:flex;align-items:center;gap:12px;">
+            <div style="font-size:2rem">🏅</div>
+            <div>
+              <div class="card-title">Best Performing Item</div>
+              <div style="font-size:0.88rem;color:rgba(240,250,244,0.6);margin-top:3px;">Veg Noodles — 100% sold, 0 waste, 4 days in a row</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- FOOTER -->
+<footer>
+  <div class="footer-logo">🌿 Smart<span style="color:var(--accent)">Canteen</span></div>
+  <p class="footer-desc">
+    An intelligent food waste management ecosystem for college canteens — reducing waste, redistributing surplus, and feeding communities through data-driven decisions.
+  </p>
+  <div class="footer-tags">
+    <span class="footer-tag">🇮🇳 Made in India</span>
+    <span class="footer-tag">♻ SDG 2 & 12</span>
+    <span class="footer-tag">🤖 AI Prediction</span>
+    <span class="footer-tag">🤝 NGO Network</span>
+    <span class="footer-tag">🌍 Zero Waste</span>
+  </div>
+  <p class="footer-team">Built by the SmartCanteen Team · College Hackathon 2025</p>
+  <p class="footer-copy">© 2025 Smart College Canteen Food Waste Management System. All rights reserved.</p>
+</footer>
+
+<script>
+/* ── DATA STATE ── */
+const state = {
+  prepared: 520, sold: 430, leftover: 90, donated: 65,
+  mealsReserved: 3,
+  foodItems: [
+    { id:1, emoji:'🍚', name:'Veg Rice', qty:20, unit:'plates', hot:false, reserved:false },
+    { id:2, emoji:'🍛', name:'Meals (Full Plate)', qty:10, unit:'plates', hot:true, reserved:false },
+    { id:3, emoji:'🫓', name:'Chapati Meal', qty:15, unit:'plates', hot:false, reserved:false },
+    { id:4, emoji:'🍲', name:'Sambar Rice', qty:8, unit:'plates', hot:true, reserved:false },
+    { id:5, emoji:'🧆', name:'Poori Masala', qty:6, unit:'plates', hot:false, reserved:false },
+  ],
+  ngoSurplus: [
+    { id:1, emoji:'🍚', name:'Veg Biryani (Bulk)', qty:15, desc:'Ready for pickup · Counter 5' },
+    { id:2, emoji:'🫓', name:'Chapati + Dal Bundle', qty:50, desc:'Packaged · Refrigerated' },
+    { id:3, emoji:'🍲', name:'Sambar Rice Pack', qty:10, desc:'Freshly packed · Ready now' },
+  ],
+  historyLog: []
+};
+
+/* ── TOAST ── */
+function showToast(msg, type='') {
+  const t = document.getElementById('toast');
+  t.textContent = (type==='error'?'✗ ':' ✓ ') + msg;
+  t.className = 'show' + (type?' '+type:'');
+  setTimeout(()=>{ t.className=''; }, 3200);
+}
+
+/* ── NAV MENU ── */
+function toggleMenu() {
+  document.getElementById('navLinks').classList.toggle('open');
+}
+document.querySelectorAll('.nav-links a').forEach(a=>{
+  a.addEventListener('click',()=>document.getElementById('navLinks').classList.remove('open'));
+});
+
+/* ── ADMIN: CALCULATE PREDICTION ── */
+function calculatePrediction() {
+  const name = document.getElementById('menuName').value.trim();
+  const prep = parseFloat(document.getElementById('mealsPrepared').value);
+  const sold = parseFloat(document.getElementById('mealsSold').value);
+  if (!prep || !sold) { showToast('Please enter Meals Prepared and Sold first.','error'); return; }
+  const predicted = Math.round((prep + sold) / 2);
+  const leftoverCalc = prep - sold;
+  document.getElementById('mealsLeftover').value = leftoverCalc > 0 ? leftoverCalc : 0;
+  document.getElementById('predictionVal').textContent = predicted + ' meals';
+  document.getElementById('predictionBox').classList.add('show');
+  showToast('Prediction calculated successfully!');
+  updateAdminStats(prep, sold, leftoverCalc);
+  if(name) addToLog(name, prep, sold, leftoverCalc);
+}
+
+/* ── ADMIN: PUBLISH LEFTOVER ── */
+function publishLeftover() {
+  const name = document.getElementById('menuName').value.trim() || 'Today\'s Special';
+  const leftover = parseFloat(document.getElementById('mealsLeftover').value);
+  if (!leftover || leftover <= 0) { showToast('No leftover meals to publish.','error'); return; }
+  state.foodItems.push({
+    id: Date.now(), emoji:'🍽', name: name, qty: leftover, unit:'plates', hot:true, reserved:false
+  });
+  state.donated += Math.floor(leftover * 0.3);
+  document.getElementById('statDonated').textContent = state.donated;
+  renderStudentFood();
+  renderNGOSurplus();
+  showToast(`"${name}" published for redistribution (${leftover} plates)!`);
+}
+
+function updateAdminStats(prep, sold, left) {
+  state.prepared += prep; state.sold += sold; state.leftover += Math.max(0,left);
+  document.getElementById('statPrepared').textContent = state.prepared;
+  document.getElementById('statSold').textContent = state.sold;
+  document.getElementById('statLeftover').textContent = state.leftover;
+}
+
+function addToLog(name, prep, sold, left) {
+  const badge = left <= 10 ? '<span class="tag tag-green">Low Waste</span>'
+    : left <= 30 ? '<span class="tag tag-acc">Medium</span>'
+    : '<span class="tag tag-red">High Waste</span>';
+  const row = `<tr><td>${name}</td><td>${prep}</td><td>${sold}</td><td>${Math.max(0,left)}</td><td>${badge}</td></tr>`;
+  document.getElementById('mealLogBody').insertAdjacentHTML('afterbegin', row);
+}
+
+/* ── STUDENT: RENDER FOOD ── */
+function renderStudentFood() {
+  const container = document.getElementById('studentFoodList');
+  container.innerHTML = '';
+  state.foodItems.forEach(item=>{
+    const div = document.createElement('div');
+    div.className = 'food-item';
+    div.id = 'food-'+item.id;
+    div.innerHTML = `
+      <div class="food-item-left">
+        <div class="food-emoji">${item.emoji}</div>
+        <div>
+          <div class="food-name">${item.name}</div>
+          <div class="food-qty">${item.reserved ? '⚠ Reserved' : item.qty + ' ' + item.unit + ' available'}</div>
+        </div>
+      </div>
+      <div style="display:flex;align-items:center;gap:10px;">
+        <span class="food-badge ${item.hot?'hot':''}">${item.hot?'🔥 Hot':'Available'}</span>
+        <button class="btn btn-sm ${item.reserved?'btn-secondary':'btn-primary'}"
+          onclick="reserveFood(${item.id})" ${item.reserved?'disabled':''}>
+          ${item.reserved ? '✓ Reserved' : 'Reserve'}
+        </button>
+      </div>`;
+    container.appendChild(div);
+  });
+}
+
+function reserveFood(id) {
+  const item = state.foodItems.find(f=>f.id===id);
+  if (!item || item.reserved) return;
+  item.reserved = true;
+  state.mealsReserved++;
+  document.getElementById('mealsReservedCount').textContent = state.mealsReserved;
+  renderStudentFood();
+  showToast(`"${item.name}" reserved successfully! Collect by 4 PM at Counter 3.`);
+}
+
+/* ── NGO: RENDER SURPLUS ── */
+function renderNGOSurplus() {
+  const container = document.getElementById('ngoSurplusList');
+  container.innerHTML = '';
+  state.ngoSurplus.forEach(item=>{
+    const div = document.createElement('div');
+    div.className = 'pickup-card';
+    div.innerHTML = `
+      <div style="font-size:1.8rem;margin-right:4px">${item.emoji}</div>
+      <div class="pickup-info" style="margin-left:10px">
+        <div class="pickup-title">${item.name}</div>
+        <div class="pickup-detail">${item.desc}</div>
+      </div>
+      <div style="text-align:right">
+        <div class="pickup-qty">${item.qty}</div>
+        <div class="pickup-unit">portions</div>
+      </div>`;
+    container.appendChild(div);
+  });
+}
+
+function requestPickup() {
+  const ngo = document.getElementById('ngoName').value.trim();
+  const time = document.getElementById('ngoTime').value;
+  const containers = document.getElementById('ngoContainers').value;
+  if (!ngo) { showToast('Please enter your NGO name.','error'); return; }
+  showToast(`Pickup request from "${ngo}" submitted for ${time}! Our team will confirm shortly.`);
+  document.getElementById('ngoName').value='';
+  document.getElementById('ngoContainers').value='';
+}
+
+/* ── ANALYTICS: CANVAS CHART ── */
+function drawChart() {
+  const canvas = document.getElementById('wasteChart');
+  if (!canvas) return;
+  const ctx = canvas.getContext('2d');
+  const W = canvas.offsetWidth; canvas.width = W; canvas.height = 180;
+  const data = [72, 80, 65, 58, 68, 55, 90];
+  const days = ['Mon','Tue','Wed','Thu','Fri','Sat','Thu'];
+  const max = 100; const pad = 36; const bot = 30;
+  const gH = canvas.height - bot - 16;
+  const gW = W - pad*2;
+
+  // Grid lines
+  ctx.strokeStyle = 'rgba(255,255,255,0.06)'; ctx.lineWidth=1;
+  [0,25,50,75,100].forEach(v=>{
+    const y = 16 + gH - (v/max)*gH;
+    ctx.beginPath(); ctx.moveTo(pad,y); ctx.lineTo(W-pad,y); ctx.stroke();
+    ctx.fillStyle='rgba(255,255,255,0.25)'; ctx.font='10px DM Sans';
+    ctx.fillText(v, 4, y+4);
+  });
+
+  // Gradient fill
+  const step = gW/(data.length-1);
+  const grad = ctx.createLinearGradient(0,16,0,16+gH);
+  grad.addColorStop(0,'rgba(239,71,111,0.35)');
+  grad.addColorStop(1,'rgba(239,71,111,0.03)');
+  ctx.beginPath();
+  data.forEach((v,i)=>{
+    const x=pad+i*step; const y=16+gH-(v/max)*gH;
+    i===0?ctx.moveTo(x,y):ctx.lineTo(x,y);
+  });
+  const lastX=pad+(data.length-1)*step;
+  ctx.lineTo(lastX,16+gH); ctx.lineTo(pad,16+gH); ctx.closePath();
+  ctx.fillStyle=grad; ctx.fill();
+
+  // Line
+  ctx.beginPath(); ctx.strokeStyle='#ef476f'; ctx.lineWidth=2.5;
+  ctx.lineJoin='round'; ctx.lineCap='round';
+  data.forEach((v,i)=>{ const x=pad+i*step; const y=16+gH-(v/max)*gH; i===0?ctx.moveTo(x,y):ctx.lineTo(x,y); });
+  ctx.stroke();
+
+  // Dots + labels
+  data.forEach((v,i)=>{
+    const x=pad+i*step; const y=16+gH-(v/max)*gH;
+    ctx.beginPath(); ctx.arc(x,y,4,0,Math.PI*2);
+    ctx.fillStyle='#ef476f'; ctx.fill();
+    ctx.fillStyle='rgba(255,255,255,0.55)'; ctx.font='10px DM Sans'; ctx.textAlign='center';
+    ctx.fillText(days[i],x,16+gH+18);
+  });
+}
+
+/* ── PROGRESS BARS ANIMATION ── */
+function animateProgressBars() {
+  const bars = [
+    {id:'pb1', pct:87}, {id:'pb2', pct:72}, {id:'pb3', pct:17},
+    {id:'pb4', pct:11}, {id:'pb5', pct:87}
+  ];
+  bars.forEach(b=>{
+    setTimeout(()=>{ const el=document.getElementById(b.id); if(el) el.style.width=b.pct+'%'; }, 300);
+  });
+}
+
+/* ── INTERSECTION OBSERVER ── */
+const analyticsSection = document.getElementById('analytics');
+let chartsDrawn = false;
+const observer = new IntersectionObserver(entries=>{
+  entries.forEach(e=>{
+    if(e.isIntersecting && !chartsDrawn) {
+      chartsDrawn = true;
+      setTimeout(drawChart, 200);
+      animateProgressBars();
+    }
+  });
+}, {threshold:0.2});
+observer.observe(analyticsSection);
+
+/* ── INIT ── */
+renderStudentFood();
+renderNGOSurplus();
+
+/* ── RESIZE ── */
+window.addEventListener('resize', ()=>{ if(chartsDrawn) drawChart(); });
+</script>
+</body>
+</html>
